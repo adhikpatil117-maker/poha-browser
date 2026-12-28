@@ -1033,8 +1033,13 @@
     document.querySelectorAll(".dial").forEach(dial => {
       dial.addEventListener("click", () => {
         const dest = dial.dataset.nav;
-        $("addressInput").value = dest;
-        showToast(`Opened ${dest}`);
+        if (dest.startsWith("https://")) {
+          window.open(dest, "_blank", "noopener,noreferrer");
+        } else if (dest === "poha://search") {
+          window.open("https://duckduckgo.com", "_blank", "noopener,noreferrer");
+        } else if (dest === "poha://news") {
+          window.open("https://news.google.com", "_blank", "noopener,noreferrer");
+        }
       });
     });
 
