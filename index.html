@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <!-- SECURITY: Strict Content Security Policy to prevent XSS and unauthorized framing -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none';" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Poha</title>
+  <style>
+    :root {
+      --bg-canvas: #FFFFFF;
+      --bg-surface: #F7F7F7;
+      --bg-elevated: #FFFFFF;
+      --border: #E5E5E5;
+      --border-strong: #CCCCCC;
+      --text-primary: #4A4A4A;
+      --text-secondary: #767676;
+      --text-strong: #262626;
+      --accent-dark: #262626;
+      --accent-tint: #F0F0F0;
+      --incognito-bg: #171717;
+      --incognito-card: #242424;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --shadow-soft: 0 6px 20px rgba(0, 0, 0, 0.05);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: #EFEFEF;
+      color: var(--text-primary);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .phone-frame {
+      width: 100%;
+      max-width: 412px;
+      height: 820px;
+      background: var(--bg-canvas);
+      border-radius: 36px;
+      border: 8px solid #1F1F1F;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.14);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Top Address Bar */
+    .top-bar {
+      background: var(--bg-elevated);
+      padding: 12px 10px 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      z-index: 20;
+    }
+
+    .omnibox {
+      flex: 1;
+      height: 40px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      padding: 0 10px;
+      gap: 6px;
+    }
+
+    .ssl-btn, .icon-btn {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-primary);
+      border-radius: 50%;
+      transition: background 0.16s ease, transform 0.1s ease;
+    }
+
+    .ssl-btn { width: 24px; height: 24px; color: var(--text-secondary); }
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+    }
+    .icon-btn:active, .ssl-btn:active { transform: scale(0.92); }
+
+    .omnibox input {
+      border: none;
+      background: transparent;
+      outline: none;
+      width: 100%;
+      font-size: 13px;
+      color: var(--text-primary);
+    }
+
+    .vpn-pill {
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 11px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+
+    .vpn-pill.connected {
+      background: var(--accent-dark);
+      border-color: var(--accent-dark);
+      color: #FFFFFF;
+    }
+
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: #A3A3A3; }
+    .vpn-pill.connected .dot { background: #FFFFFF; }
+
+    /* Chrome-style 3-Dots Dropdown Menu */
+    .menu-popover {
+      position: absolute;
+      top: 58px;
+      right: 12px;
+      width: 210px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+      padding: 6px;
+      display: none;
+      flex-direction: column;
+      z-index: 50;
+    }
+    .menu-popover.open { display: flex; }
+
+    .menu-item {
+      background: transparent;
+      border: none;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-primary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .menu-item:hover { background: var(--bg-surface); }
+
+    /* Main Scroll Area */
+    .viewport {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      background: var(--bg-canvas);
+      position: relative;
+    }
+
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; animation: fadeIn 0.18s ease; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Brand Header */
+    .brand-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 28px 0 22px;
+    }
+
+    .poha-badge {
+      padding: 8px 24px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: -0.5px;
+      color: var(--text-strong);
+    }
+
+    .home-search {
+      width: 100%;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      height: 48px;
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    .home-search input {
+      border: none;
+      outline: none;
+      width: 100%;
+      font-size: 14px;
+      color: var(--text-primary);
+      background: transparent;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .speed-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .dial {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .dial:hover { background: var(--bg-surface); }
+    .dial:active { transform: scale(0.95); }
+
+    .dial-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-strong);
+    }
+
+    .dial-name {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-primary);
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      width: 100%;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      text-align: center;
+    }
+
+    .stat-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 6px;
+    }
+
+    .stat-val { font-size: 16px; font-weight: 600; color: var(--text-strong); }
+    .stat-lbl { font-size: 10.5px; color: var(--text-secondary); margin-top: 2px; }
+
+    /* Compact Support Button */
+    .support-cta {
+      width: 100%;
+      height: 46px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-canvas);
+      color: var(--text-strong);
+      font-size: 13.5px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .support-cta:hover { background: var(--bg-surface); }
+    .support-cta:active { transform: scale(0.98); }
+
+    /* Tabs Manager */
+    .tab-actions { display: flex; gap: 8px; margin-bottom: 14px; }
+
+    .btn-sm {
+      flex: 1;
+      height: 36px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-canvas);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+    .btn-sm.primary { background: var(--accent-dark); border-color: var(--accent-dark); color: #FFFFFF; }
+    .btn-sm.subtle { background: var(--bg-surface); color: var(--text-primary); }
+
+    .tabs-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .tab-card {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      position: relative;
+      cursor: pointer;
+    }
+    .tab-card.current { border-color: var(--accent-dark); box-shadow: 0 0 0 1px var(--accent-dark); }
+    .tab-card.incognito { background: var(--incognito-card); border-color: #333333; color: #E5E5E5; }
+    .tab-card.incognito .tab-domain { color: #A3A3A3; }
+
+    .tab-close {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(0, 0, 0, 0.08);
+      color: inherit;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .tab-card.incognito .tab-close { background: rgba(255, 255, 255, 0.14); }
+
+    .tab-thumb {
+      height: 50px;
+      border-radius: 10px;
+      background: var(--bg-surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+    }
+    .tab-card.incognito .tab-thumb { background: var(--incognito-bg); color: #E5E5E5; }
+    .tab-title { font-size: 12.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tab-domain { font-size: 10.5px; color: var(--text-secondary); }
+
+    /* Settings */
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 0;
+      border-bottom: 1px solid #F0F0F0;
+    }
+    .setting-row:last-child { border-bottom: none; }
+    .setting-info h4 { font-size: 13.5px; font-weight: 500; color: var(--text-primary); }
+    .setting-info p { font-size: 11.5px; color: var(--text-secondary); margin-top: 2px; }
+
+    .toggle {
+      width: 44px;
+      height: 24px;
+      background: #D4D4D4;
+      border-radius: 999px;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.18s ease;
+      flex-shrink: 0;
+    }
+    .toggle::after {
+      content: "";
+      width: 18px;
+      height: 18px;
+      background: #FFFFFF;
+      border-radius: 50%;
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      transition: transform 0.18s ease;
+    }
+    .toggle.on { background: var(--accent-dark); }
+    .toggle.on::after { transform: translateX(20px); }
+
+    select.clean-select {
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    /* Bottom Navigation (Strictly 3 Tabs) */
+    .bottom-nav {
+      height: 64px;
+      background: var(--bg-elevated);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      z-index: 20;
+    }
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .nav-btn.active { color: var(--text-strong); }
+    .nav-btn.active svg { stroke: var(--text-strong); }
+
+    /* Bottom Sheets / Modals */
+    .backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.42);
+      display: none;
+      align-items: flex-end;
+      z-index: 40;
+    }
+    .backdrop.open { display: flex; }
+
+    .sheet {
+      width: 100%;
+      background: #FFFFFF;
+      border-radius: 24px 24px 0 0;
+      padding: 18px 16px 24px;
+      max-height: 82%;
+      overflow-y: auto;
+    }
+
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      background: #E5E5E5;
+      border-radius: 999px;
+      margin: 0 auto 14px;
+    }
+
+    .sheet h3 { font-size: 16px; font-weight: 600; margin-bottom: 10px; color: var(--text-strong); }
+
+    .amt-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .amt-btn {
+      flex: 1;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .amt-btn.selected { background: var(--accent-dark); border-color: var(--accent-dark); color: #FFFFFF; }
+
+    .server-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      color: var(--text-primary);
+    }
+    .server-item.selected { background: var(--bg-surface); border-color: var(--accent-dark); }
+    .ping { font-size: 11.5px; font-weight: 500; color: var(--text-secondary); }
+
+    .toast {
+      position: absolute;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #262626;
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 8px 14px;
+      border-radius: 999px;
+      display: none;
+      z-index: 60;
+      white-space: nowrap;
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+
+<div class="phone-frame">
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Top Address Bar -->
+  <header class="top-bar">
+    <div class="omnibox">
+      <button class="ssl-btn" id="sslBtn" title="Site Security" aria-label="Site Security">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      </button>
+      <input id="addressInput" type="text" value="poha://home" placeholder="Search or enter URL" autocomplete="off" spellcheck="false" />
+    </div>
+    <button id="vpnShieldBtn" class="vpn-pill" aria-label="Toggle VPN">
+      <span class="dot"></span>
+      <span id="vpnShieldText">VPN</span>
+    </button>
+    <button class="icon-btn" id="refreshBtn" title="Refresh" aria-label="Refresh">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+    </button>
+    <button class="icon-btn" id="menuBtn" title="More options" aria-label="More options">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+    </button>
+  </header>
+
+  <!-- Chrome-style 3-Dots Menu -->
+  <div id="dotsMenu" class="menu-popover" role="menu">
+    <button class="menu-item" data-action="new-tab">+ New tab</button>
+    <button class="menu-item" data-action="new-incognito">New incognito tab</button>
+    <button class="menu-item" data-action="history">History</button>
+    <button class="menu-item" data-action="downloads">Downloads</button>
+    <button class="menu-item" data-action="settings">Settings</button>
+    <button class="menu-item" data-action="support">Support Poha</button>
+  </div>
+
+  <!-- Main Viewport -->
+  <main class="viewport" id="mainViewport">
+    <!-- TAB 1: HOME -->
+    <section id="tab-home" class="tab-pane active">
+      <div class="brand-header">
+        <div class="poha-badge">Poha</div>
+      </div>
+
+      <div class="home-search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#767676" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="homeSearchInput" type="text" placeholder="Search privately..." autocomplete="off" spellcheck="false" />
+      </div>
+
+      <span class="section-label">Quick Access</span>
+      <div class="speed-grid">
+        <div class="dial" data-nav="https://www.google.com">
+          <div class="dial-icon">G</div>
+          <div class="dial-name">Google</div>
+        </div>
+        <div class="dial" data-nav="poha://search">
+          <div class="dial-icon">S</div>
+          <div class="dial-name">Search</div>
+        </div>
+        <div class="dial" data-nav="https://www.wikipedia.org">
+          <div class="dial-icon">W</div>
+          <div class="dial-name">Wikipedia</div>
+        </div>
+        <div class="dial" data-nav="poha://news">
+          <div class="dial-icon">N</div>
+          <div class="dial-name">News</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="stats-row">
+          <div class="stat-box">
+            <div class="stat-val" id="statAds">148</div>
+            <div class="stat-lbl">Ads Blocked</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="statTrackers">62</div>
+            <div class="stat-lbl">Trackers Stopped</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="statData">24 MB</div>
+            <div class="stat-lbl">VPN Saved</div>
+          </div>
+        </div>
+      </div>
+
+      <button class="support-cta" id="supportBtnHome">Support Poha</button>
+    </section>
+
+    <!-- TAB 2: TABS MANAGER -->
+    <section id="tab-tabs" class="tab-pane">
+      <div class="tab-actions">
+        <button class="btn-sm primary" id="addNormalTabBtn">+ New Tab</button>
+        <button class="btn-sm subtle" id="addIncogTabBtn">New Incognito</button>
+        <button class="btn-sm" id="closeAllTabsBtn">Close All</button>
+      </div>
+
+      <span class="section-label">Normal Tabs (<span id="normalCount">2</span>)</span>
+      <div id="normalTabsGrid" class="tabs-grid"></div>
+
+      <span class="section-label">Incognito (<span id="incognitoCount">1</span>)</span>
+      <div id="incognitoTabsGrid" class="tabs-grid"></div>
+    </section>
+
+    <!-- TAB 3: SETTINGS -->
+    <section id="tab-settings" class="tab-pane">
+      <div class="card">
+        <div class="setting-row">
+          <div class="setting-info"><h4>VPN Auto-Connect</h4><p>WireGuard encrypted tunnel</p></div>
+          <div class="toggle on" data-setting="vpnAutoConnect" role="switch" aria-checked="true"></div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><h4>Kill Switch</h4><p>Block traffic if VPN drops</p></div>
+          <div class="toggle on" data-setting="killSwitch" role="switch" aria-checked="true"></div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><h4>Ad Blocker</h4><p>Block ads & trackers</p></div>
+          <div class="toggle on" data-setting="adBlocker" role="switch" aria-checked="true"></div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><h4>Force HTTPS-Only</h4><p>Block insecure HTTP links</p></div>
+          <div class="toggle on" data-setting="httpsOnly" role="switch" aria-checked="true"></div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><h4>Auto-Detect Videos</h4><p>Non-DRM media sniffer</p></div>
+          <div class="toggle on" data-setting="videoDetect" role="switch" aria-checked="true"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="setting-row">
+          <div class="setting-info"><h4>Search Engine</h4><p>Private & ad-free</p></div>
+          <select class="clean-select" id="searchEngineSelect">
+            <option value="Poha Private">Poha Private</option>
+            <option value="DuckDuckGo">DuckDuckGo</option>
+            <option value="Brave Search">Brave Search</option>
+          </select>
+        </div>
+        <div class="setting-row" style="cursor:pointer;" id="openDownloadsRow">
+          <div class="setting-info"><h4>Downloads Manager</h4><p>1 completed • Vault protected</p></div>
+          <span>›</span>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><h4>Face ID / PIN Vault Lock</h4><p>Protect Downloads & Incognito</p></div>
+          <div class="toggle on" data-setting="vaultLock" role="switch" aria-checked="true"></div>
+        </div>
+        <div class="setting-row" style="cursor:pointer;" id="clearDataRow">
+          <div class="setting-info"><h4>Clear Browsing Data</h4><p>History, Cache, Cookies</p></div>
+          <span>›</span>
+        </div>
+      </div>
+
+      <button class="support-cta" id="supportBtnSettings">Support Poha</button>
+    </section>
+  </main>
+
+  <!-- Bottom Navigation (Strictly 3 Tabs) -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="tab-home">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z"/></svg>
+      <span>Home</span>
+    </button>
+    <button class="nav-btn" data-tab="tab-tabs">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 4v16"/></svg>
+      <span>Tabs</span>
+    </button>
+    <button class="nav-btn" data-tab="tab-settings">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01A1.65 1.65 0 0 0 10 3.09V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Settings</span>
+    </button>
+  </nav>
+
+  <!-- VPN Bottom Sheet -->
+  <div id="vpnModal" class="backdrop">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <h3>Inbuilt WireGuard VPN</h3>
+      <p style="font-size:12px; color:#767676; margin-bottom:12px;">Zero-logs tunnel • DNS Leak Protection • Kill Switch</p>
+      <div class="card" style="background:#F7F7F7; box-shadow:none; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <div style="font-size:12px; color:#767676;" id="vpnStatusLabel">Disconnected</div>
+          <div style="font-size:15px; font-weight:600; color:#262626;" id="vpnIpLabel">Local IP Exposed</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:11px; color:#767676;">Session</div>
+          <div style="font-size:14px; font-weight:600; color:#262626;" id="vpnTimer">00:00</div>
+        </div>
+      </div>
+      <button id="vpnToggleMain" class="btn-sm primary" style="width:100%; height:42px; margin-bottom:14px;">Connect VPN</button>
+      <div id="serverList"></div>
+    </div>
+  </div>
+
+  <!-- Support Poha Donate Modal -->
+  <div id="donateModal" class="backdrop">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <h3>Support Poha</h3>
+      <p style="font-size:12px; color:#767676; margin-bottom:12px;">Choose an amount from ₹99 or enter a custom amount.</p>
+      <div class="amt-row">
+        <button class="amt-btn selected" data-amt="99">₹99</button>
+        <button class="amt-btn" data-amt="299">₹299</button>
+        <button class="amt-btn" data-amt="499">₹499</button>
+      </div>
+      <input id="donateInput" type="number" min="99" max="100000" value="99" placeholder="Custom amount (₹)" style="width:100%; height:42px; border:1px solid #E5E5E5; border-radius:12px; padding:0 12px; font-weight:500; color:#4A4A4A; margin-bottom:12px;" />
+      <button class="btn-sm primary" id="donateConfirmBtn" style="width:100%; height:42px;">Proceed to Support</button>
+    </div>
+  </div>
+
+  <!-- History Modal -->
+  <div id="historyModal" class="backdrop">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <h3>History</h3>
+      <div id="historyList"></div>
+    </div>
+  </div>
+
+  <!-- Downloads Modal -->
+  <div id="downloadsModal" class="backdrop">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <h3>Downloads</h3>
+      <div class="server-item"><div><span>sample-video-720p.mp4</span><div style="font-size:11px; color:#767676;">8.6 MB • Completed</div></div><span class="ping">Vault</span></div>
+    </div>
+  </div>
+
+  <!-- SSL Info Modal -->
+  <div id="sslModal" class="backdrop">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <h3>Connection is Secure</h3>
+      <p style="font-size:12.5px; color:#767676;">TLS 1.3 • Strict SSL validation enabled. Camera (Ask), Mic (Ask), Location (Blocked).</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    "use strict";
+
+    // Application state (in-memory only; nothing sensitive stored in localStorage)
+    const state = {
+      vpnConnected: false,
+      vpnSeconds: 0,
+      vpnInterval: null,
+      settings: {
+        vpnAutoConnect: true,
+        killSwitch: true,
+        adBlocker: true,
+        httpsOnly: true,
+        videoDetect: true,
+        vaultLock: true,
+        searchEngine: "Poha Private"
+      },
+      selectedServer: { name: "India (Mumbai)", ip: "103.184.22.41", ping: "18 ms" },
+      servers: [
+        { name: "India (Mumbai)", ip: "103.184.22.41", ping: "18 ms" },
+        { name: "Singapore", ip: "139.180.132.9", ping: "42 ms" },
+        { name: "USA (New York)", ip: "198.51.100.77", ping: "168 ms" },
+        { name: "Germany (Frankfurt)", ip: "185.22.40.12", ping: "112 ms" }
+      ],
+      tabs: [
+        { id: 1, title: "Home", domain: "poha://home", incognito: false, current: true },
+        { id: 2, title: "Google", domain: "google.com", incognito: false, current: false },
+        { id: 3, title: "Private Tab", domain: "poha://private", incognito: true, current: false }
+      ],
+      history: [
+        { title: "Google", domain: "google.com", when: "Today" },
+        { title: "Wikipedia", domain: "wikipedia.org", when: "Today" }
+      ]
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    // SECURITY: Sanitize user input & enforce HTTPS-only / safe schemes
+    function validateUrlOrSearch(raw) {
+      const cleaned = String(raw || "").trim().slice(0, 2048);
+      if (!cleaned) return { ok: false, reason: "Empty input" };
+
+      const lower = cleaned.toLowerCase();
+      if (lower.startsWith("javascript:") || lower.startsWith("data:") || lower.startsWith("vbscript:")) {
+        return { ok: false, reason: "Blocked unsafe URI scheme" };
+      }
+
+      if (lower.startsWith("http://") && state.settings.httpsOnly) {
+        return { ok: false, reason: "Blocked insecure HTTP link (HTTPS-Only mode)" };
+      }
+
+      return { ok: true, value: cleaned };
+    }
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = String(msg);
+      t.classList.add("show");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    function openModal(id) { $(id).classList.add("open"); }
+    function closeModal(id) { $(id).classList.remove("open"); }
+    function closeMenu() { $("dotsMenu").classList.remove("open"); }
+
+    function switchTab(tabId) {
+      document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+      $(tabId).classList.add("active");
+      document.querySelectorAll(".nav-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.tab === tabId);
+      });
+    }
+
+    // Safe DOM rendering (no innerHTML with untrusted data)
+    function renderServers() {
+      const list = $("serverList");
+      list.replaceChildren();
+      state.servers.forEach(s => {
+        const row = document.createElement("div");
+        row.className = "server-item" + (state.selectedServer.name === s.name ? " selected" : "");
+        const left = document.createElement("div");
+        const title = document.createElement("span");
+        title.textContent = s.name;
+        const sub = document.createElement("div");
+        sub.style.cssText = "font-size:11px; color:#767676;";
+        sub.textContent = `WireGuard • ${s.ip}`;
+        left.append(title, sub);
+        const ping = document.createElement("span");
+        ping.className = "ping";
+        ping.textContent = s.ping;
+        row.append(left, ping);
+        row.addEventListener("click", () => {
+          state.selectedServer = s;
+          renderServers();
+          if (state.vpnConnected) {
+            $("vpnIpLabel").textContent = s.ip;
+            showToast(`Switched to ${s.name}`);
+          }
+        });
+        list.appendChild(row);
+      });
+    }
+
+    function renderHistory() {
+      const list = $("historyList");
+      list.replaceChildren();
+      if (state.history.length === 0) {
+        const empty = document.createElement("p");
+        empty.style.cssText = "font-size:12.5px; color:#767676;";
+        empty.textContent = "No browsing history.";
+        list.appendChild(empty);
+        return;
+      }
+      state.history.forEach(item => {
+        const row = document.createElement("div");
+        row.className = "server-item";
+        const left = document.createElement("div");
+        const t = document.createElement("span");
+        t.textContent = item.title;
+        const d = document.createElement("div");
+        d.style.cssText = "font-size:11px; color:#767676;";
+        d.textContent = item.domain;
+        left.append(t, d);
+        const w = document.createElement("span");
+        w.style.cssText = "font-size:11px; color:#767676;";
+        w.textContent = item.when;
+        row.append(left, w);
+        list.appendChild(row);
+      });
+    }
+
+    function renderTabs() {
+      const normalGrid = $("normalTabsGrid");
+      const incogGrid = $("incognitoTabsGrid");
+      normalGrid.replaceChildren();
+      incogGrid.replaceChildren();
+
+      const normal = state.tabs.filter(t => !t.incognito);
+      const incog = state.tabs.filter(t => t.incognito);
+      $("normalCount").textContent = String(normal.length);
+      $("incognitoCount").textContent = String(incog.length);
+
+      const makeCard = (t) => {
+        const card = document.createElement("div");
+        card.className = "tab-card" + (t.incognito ? " incognito" : "") + (t.current ? " current" : "");
+        const closeBtn = document.createElement("button");
+        closeBtn.className = "tab-close";
+        closeBtn.textContent = "×";
+        closeBtn.setAttribute("aria-label", "Close tab");
+        closeBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          closeTab(t.id);
+        });
+        const thumb = document.createElement("div");
+        thumb.className = "tab-thumb";
+        thumb.textContent = t.incognito ? "Private" : "Poha";
+        const title = document.createElement("div");
+        title.className = "tab-title";
+        title.textContent = t.title;
+        const domain = document.createElement("div");
+        domain.className = "tab-domain";
+        domain.textContent = t.domain;
+        card.append(closeBtn, thumb, title, domain);
+        card.addEventListener("click", () => {
+          state.tabs.forEach(x => { x.current = x.id === t.id; });
+          renderTabs();
+          switchTab("tab-home");
+        });
+        return card;
+      };
+
+      normal.forEach(t => normalGrid.appendChild(makeCard(t)));
+      incog.forEach(t => incogGrid.appendChild(makeCard(t)));
+    }
+
+    function addTab(incognito) {
+      state.tabs.forEach(t => { t.current = false; });
+      state.tabs.push({
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        title: incognito ? "Private Tab" : "New Tab",
+        domain: incognito ? "poha://private" : "poha://home",
+        incognito,
+        current: true
+      });
+      renderTabs();
+      showToast(incognito ? "Incognito tab opened" : "New tab opened");
+    }
+
+    function closeTab(id) {
+      const target = state.tabs.find(t => t.id === id);
+      state.tabs = state.tabs.filter(t => t.id !== id);
+      renderTabs();
+      if (target && target.incognito) {
+        showToast("Incognito session wiped");
+      }
+    }
+
+    function toggleVpn() {
+      state.vpnConnected = !state.vpnConnected;
+      const shield = $("vpnShieldBtn");
+      const mainBtn = $("vpnToggleMain");
+      if (state.vpnConnected) {
+        shield.classList.add("connected");
+        $("vpnShieldText").textContent = "ON";
+        $("vpnStatusLabel").textContent = `Connected • ${state.selectedServer.name}`;
+        $("vpnIpLabel").textContent = state.selectedServer.ip;
+        mainBtn.textContent = "Disconnect VPN";
+        state.vpnSeconds = 0;
+        state.vpnInterval = setInterval(() => {
+          state.vpnSeconds++;
+          const m = String(Math.floor(state.vpnSeconds / 60)).padStart(2, "0");
+          const s = String(state.vpnSeconds % 60).padStart(2, "0");
+          $("vpnTimer").textContent = `${m}:${s}`;
+        }, 1000);
+        showToast("VPN Connected (WireGuard)");
+      } else {
+        shield.classList.remove("connected");
+        $("vpnShieldText").textContent = "VPN";
+        $("vpnStatusLabel").textContent = "Disconnected";
+        $("vpnIpLabel").textContent = "Local IP Exposed";
+        mainBtn.textContent = "Connect VPN";
+        clearInterval(state.vpnInterval);
+        $("vpnTimer").textContent = "00:00";
+        showToast(state.settings.killSwitch ? "VPN Disconnected (Kill Switch ready)" : "VPN Disconnected");
+      }
+    }
+
+    // Event bindings (no inline JS handlers)
+    $("sslBtn").addEventListener("click", () => openModal("sslModal"));
+    $("vpnShieldBtn").addEventListener("click", () => openModal("vpnModal"));
+    $("vpnToggleMain").addEventListener("click", toggleVpn);
+    $("refreshBtn").addEventListener("click", () => showToast("Page refreshed securely"));
+    $("menuBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      $("dotsMenu").classList.toggle("open");
+    });
+    $("mainViewport").addEventListener("click", closeMenu);
+
+    $("dotsMenu").querySelectorAll(".menu-item").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const action = btn.dataset.action;
+        closeMenu();
+        if (action === "new-tab") addTab(false);
+        else if (action === "new-incognito") addTab(true);
+        else if (action === "history") { renderHistory(); openModal("historyModal"); }
+        else if (action === "downloads") openModal("downloadsModal");
+        else if (action === "settings") switchTab("tab-settings");
+        else if (action === "support") openModal("donateModal");
+      });
+    });
+
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    document.querySelectorAll(".dial").forEach(dial => {
+      dial.addEventListener("click", () => {
+        const dest = dial.dataset.nav;
+        $("addressInput").value = dest;
+        showToast(`Opened ${dest}`);
+      });
+    });
+
+    const handleSearchInput = (el) => {
+      const check = validateUrlOrSearch(el.value);
+      if (!check.ok) {
+        showToast(check.reason);
+        return;
+      }
+      $("addressInput").value = check.value;
+      state.history.unshift({ title: check.value.slice(0, 28), domain: state.settings.searchEngine, when: "Just now" });
+      showToast(`Searching via ${state.settings.searchEngine}`);
+    };
+
+    $("addressInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") handleSearchInput(e.target);
+    });
+    $("homeSearchInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") handleSearchInput(e.target);
+    });
+
+    $("addNormalTabBtn").addEventListener("click", () => addTab(false));
+    $("addIncogTabBtn").addEventListener("click", () => addTab(true));
+    $("closeAllTabsBtn").addEventListener("click", () => {
+      state.tabs = [];
+      renderTabs();
+      showToast("All tabs closed & private data cleared");
+    });
+
+    document.querySelectorAll(".toggle").forEach(tg => {
+      tg.addEventListener("click", () => {
+        const key = tg.dataset.setting;
+        const on = tg.classList.toggle("on");
+        tg.setAttribute("aria-checked", String(on));
+        state.settings[key] = on;
+      });
+    });
+
+    $("searchEngineSelect").addEventListener("change", (e) => {
+      state.settings.searchEngine = e.target.value;
+      showToast(`Search engine: ${e.target.value}`);
+    });
+    $("openDownloadsRow").addEventListener("click", () => openModal("downloadsModal"));
+    $("clearDataRow").addEventListener("click", () => {
+      state.history = [];
+      renderHistory();
+      showToast("History, cache & cookies cleared");
+    });
+
+    $("supportBtnHome").addEventListener("click", () => openModal("donateModal"));
+    $("supportBtnSettings").addEventListener("click", () => openModal("donateModal"));
+
+    document.querySelectorAll(".amt-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".amt-btn").forEach(b => b.classList.remove("selected"));
+        btn.classList.add("selected");
+        $("donateInput").value = btn.dataset.amt;
+      });
+    });
+
+    $("donateConfirmBtn").addEventListener("click", () => {
+      const amount = Math.floor(Number($("donateInput").value));
+      if (!Number.isFinite(amount) || amount < 99 || amount > 100000) {
+        showToast("Enter a valid amount (₹99 – ₹1,00,000)");
+        return;
+      }
+      closeModal("donateModal");
+      showToast(`Thank you for supporting Poha (₹${amount})`);
+    });
+
+    document.querySelectorAll(".backdrop").forEach(bd => {
+      bd.addEventListener("click", (e) => {
+        if (e.target === bd) bd.classList.remove("open");
+      });
+    });
+
+    renderServers();
+    renderHistory();
+    renderTabs();
+  })();
+</script>
+</body>
+</html>
