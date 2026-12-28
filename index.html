@@ -1049,17 +1049,19 @@
         showToast(check.reason);
         return;
       }
-      $("addressInput").value = check.value;
-      state.history.unshift({ title: check.value.slice(0, 28), domain: state.settings.searchEngine, when: "Just now" });
-      showToast(`Searching via ${state.settings.searchEngine}`);
-    };
+      const q = check.value;
+      $("addressInput").value = q;
+      state.history.unshift({ title: q.slice(0, 28), domain: state.settings.searchEngine, when: "Just now" });
 
-    $("addressInput").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") handleSearchInput(e.target);
-    });
-    $("homeSearchInput").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") handleSearchInput(e.target);
-    });
+      if (q.startsWith("https://")) {
+        window.open(q, "_blank", "noopener,noreferrer");
+      } else {
+        let searchUrl = "https://www.google.com/search?q=";
+        if (state.settings.searchEngine === "DuckDuckGo") searchUrl = "https://duckduckgo.com/?q=";
+        if (state.settings.searchEngine === "Brave Search") searchUrl = "https://search.brave.com/search?q=";
+        window.open(searchUrl + encodeURIComponent(q), "_blank", "noopener,noreferrer");
+      }
+    };
 
     $("addNormalTabBtn").addEventListener("click", () => addTab(false));
     $("addIncogTabBtn").addEventListener("click", () => addTab(true));
